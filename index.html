@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZimMark Pro | Smart Teacher Markbook & Register Scanner</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            emeraldZim: {
+              50: '#ecfdf5', 100: '#d1fae5', 600: '#059669',
+              700: '#047857', 800: '#065f46', 900: '#064e3b', 950: '#022c22',
+            },
+            goldZim: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-emeraldZim-700 selection:text-white pb-20">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-emeraldZim-950 text-white shadow-lg border-b border-emeraldZim-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emeraldZim-600 to-emeraldZim-800 border border-goldZim-400/50 flex items-center justify-center">
+          <i class="fa-solid fa-graduation-cap text-goldZim-400 text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-lg sm:text-xl tracking-tight leading-none">ZimMark <span class="text-goldZim-400">Pro</span></h1>
+            <span id="planBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Free Plan</span>
+          </div>
+          <p class="text-[11px] text-emerald-200/80 hidden sm:block">Smart Register OCR & Automated ZIMSEC Markbook</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="saveIndicator" class="hidden md:inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-emeraldZim-900/90 px-2.5 py-1.5 rounded-lg border border-emeraldZim-800">
+          <i class="fa-solid fa-cloud-check text-emerald-400"></i> Auto-saved
+        </span>
+
+        <button onclick="openProModal('upgrade')" id="upgradeHeaderBtn" class="px-3 py-2 rounded-xl bg-gradient-to-r from-goldZim-500 to-amber-500 hover:from-goldZim-400 hover:to-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
+          <i class="fa-solid fa-crown"></i>
+          <span>$2 / 3 Mos Pro</span>
+        </button>
+
+        <button onclick="handleExportPDF()" class="px-3.5 py-2 rounded-xl bg-emeraldZim-600 hover:bg-emeraldZim-500 text-white font-semibold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 border border-emerald-400/30">
+          <i class="fa-solid fa-file-pdf"></i>
+          <span class="hidden sm:inline">Export Official PDF</span>
+          <span class="sm:hidden">PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- 1. Class & Test Setup Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-sliders text-goldZim-400"></i>
+          <h2 class="font-bold text-sm sm:text-base">Class & Test Configuration</h2>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700" role="group" aria-label="ZIMSEC Grading Level">
+          <button type="button" onclick="setGradingScale('olevel')" id="scale-olevel" class="scale-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-emeraldZim-600 text-white">O-Level</button>
+          <button type="button" onclick="setGradingScale('alevel')" id="scale-alevel" class="scale-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">A-Level</button>
+          <button type="button" onclick="setGradingScale('primary')" id="scale-primary" class="scale-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">Primary (Grade 7)</button>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">School Name</label>
+          <input type="text" id="schoolName" placeholder="e.g. Prince Edward High School" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Class / Form</label>
+          <input type="text" id="className" placeholder="e.g. Form 4A" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Subject</label>
+          <input type="text" id="subjectName" placeholder="e.g. Mathematics 4004" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Term / Exam</label>
+          <input type="text" id="termYear" placeholder="e.g. Term 1 Mid-Term" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Max Possible Marks</label>
+          <div class="relative">
+            <input type="number" id="maxMarks" min="1" max="1000" value="100" class="w-full rounded-xl border-2 border-emeraldZim-600/40 bg-emeraldZim-50/40 px-3.5 py-2.5 text-sm font-extrabold text-emeraldZim-900 focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+            <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">PTS</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="gradingScaleLegend" class="px-5 py-2.5 bg-slate-50 border-t border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2"></div>
+    </section>
+
+    <!-- 2. Smart Register Photo Scanner -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-emeraldZim-950 via-emeraldZim-900 to-slate-900 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emeraldZim-700/70 border border-emerald-400/30 flex items-center justify-center">
+            <i class="fa-solid fa-camera-retro text-goldZim-400"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm sm:text-base flex items-center gap-2">
+              Smart Register Photo Scanner
+              <span class="text-[10px] uppercase tracking-wider bg-goldZim-500/20 text-goldZim-400 border border-goldZim-400/40 px-2 py-0.5 rounded-full font-bold">Gemini OCR Proxy</span>
+            </h2>
+            <p class="text-xs text-emerald-100/80">Snap or upload a register photo to extract student names & marks</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-emerald-700/60">
+          <span class="text-xs font-semibold text-emerald-200">Demo Scan Mode</span>
+          <button type="button" id="demoModeToggle" onclick="toggleDemoMode()" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 items-center rounded-full bg-goldZim-500 transition-colors focus:outline-none">
+            <span id="demoModeKnob" class="inline-block h-4 w-4 transform rounded-full bg-slate-950 transition translate-x-6"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        <div class="lg:col-span-6">
+          <label for="registerFileInput" class="group cursor-pointer flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emeraldZim-600/40 hover:border-emeraldZim-600 bg-emeraldZim-50/40 hover:bg-emeraldZim-50 transition p-5 text-center">
+            <input id="registerFileInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleRegisterFileUpload(event)" />
+            <div id="uploadPromptState" class="space-y-2">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-emeraldZim-100 text-emeraldZim-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-800">Tap to Take Photo or Upload Register</p>
+              <p class="text-xs text-slate-500">Supports handwritten notebooks, printed attendance sheets & mark lists (JPG, PNG)</p>
+            </div>
+            <div id="imagePreviewContainer" class="hidden w-full">
+              <img id="registerPreviewImg" src="" alt="Uploaded register preview" class="max-h-44 mx-auto rounded-xl shadow-sm border border-slate-200 object-contain" />
+              <p id="selectedFileName" class="text-xs font-semibold text-emeraldZim-800 mt-2 truncate"></p>
+            </div>
+          </label>
+        </div>
+
+        <div class="lg:col-span-6 space-y-3.5">
+          <div id="demoModeBanner" class="rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-3">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-600 mt-0.5"></i>
+            <div class="text-xs text-amber-900">
+              <p class="font-bold">Simulated Zimbabwe Register Scan Ready</p>
+              <p class="mt-0.5 text-amber-800">Turn off <strong>Demo Scan Mode</strong> to use your live Cloudflare Worker OCR proxy (<span class="font-mono">zimmark-ocr</span>).</p>
+            </div>
+          </div>
+
+          <div id="liveWorkerBanner" class="hidden rounded-xl bg-emeraldZim-50 border border-emeraldZim-200 p-3.5 text-xs text-emeraldZim-900">
+            <p class="font-bold"><i class="fa-solid fa-bolt mr-1"></i>Live Worker Endpoint Active</p>
+            <p id="workerUrlDisplay" class="mt-0.5 font-mono text-[11px] break-all text-emeraldZim-800"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" id="scanRegisterBtn" onclick="runRegisterScan()" class="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-emeraldZim-700 hover:bg-emeraldZim-800 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-expand"></i>
+              <span>Scan & Extract Students</span>
+            </button>
+
+            <button type="button" onclick="clearRegisterPreview()" id="clearPhotoBtn" class="hidden py-3 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+              Reset Photo
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Live Class Analytics KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Class Average</p>
+          <p id="statAverage" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0.0%</p>
+          <p id="statAverageGrade" class="text-xs font-semibold text-emeraldZim-700 mt-0.5">Grade: —</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-emeraldZim-50 text-emeraldZim-700 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-chart-line"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pass Rate (≥50%)</p>
+          <p id="statPassRate" class="text-2xl sm:text-3xl font-extrabold text-emeraldZim-700 mt-1">0%</p>
+          <p id="statPassCount" class="text-xs font-medium text-slate-500 mt-0.5">0 of 0 Passed</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-emerald-100/70 text-emeraldZim-800 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Highest Score</p>
+          <p id="statHighest" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">—</p>
+          <p id="statHighestStudent" class="text-xs font-medium text-slate-500 mt-0.5 truncate max-w-[130px] sm:max-w-[160px]">No marks yet</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Lowest Score</p>
+          <p id="statLowest" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">—</p>
+          <p id="statLowestStudent" class="text-xs font-medium text-slate-500 mt-0.5 truncate max-w-[130px] sm:max-w-[160px]">No marks yet</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-arrow-trend-down"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Interactive Markbook Table -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/70">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="font-extrabold text-base sm:text-lg text-slate-900">Class Markbook Register</h2>
+            <span id="studentCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emeraldZim-100 text-emeraldZim-800">0 / 10 Free Limit</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Type marks directly — percentages, ZIMSEC grades & class positions update automatically.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:flex-initial">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-3"></i>
+            <input type="text" id="searchStudentInput" oninput="renderMarkbook()" placeholder="Search student..." class="w-full sm:w-48 rounded-xl border border-slate-300 pl-8 pr-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+          </div>
+
+          <button type="button" onclick="toggleSortOrder()" id="sortBtn" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-arrow-down-9-1 text-emeraldZim-700"></i>
+            <span id="sortBtnLabel">Order: Register</span>
+          </button>
+
+          <button type="button" onclick="addStudentRow()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-user-plus text-goldZim-400"></i>
+            <span>Add Student</span>
+          </button>
+
+          <button type="button" onclick="confirmClearAll()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition" title="Clear all students">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+
+      <form onsubmit="handleQuickAddSubmit(event)" class="px-4 sm:px-5 py-3 bg-emeraldZim-50/60 border-b border-slate-200 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold text-emeraldZim-900 uppercase tracking-wider mr-1"><i class="fa-solid fa-bolt text-goldZim-600 mr-1"></i>Quick Entry:</span>
+        <input type="text" id="quickNameInput" placeholder="Student Full Name (e.g. Tafadzwa Mupfumi)" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+        <input type="number" id="quickMarkInput" step="0.5" min="0" placeholder="Mark" class="w-24 sm:w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emeraldZim-700 hover:bg-emeraldZim-800 text-white font-bold text-xs sm:text-sm transition">+ Add</button>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100/90 border-b border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
+              <th class="py-3 px-4 w-12 text-center">#</th>
+              <th class="py-3 px-4 min-w-[190px]">Student Full Name</th>
+              <th class="py-3 px-4 w-32 text-center">Score (<span id="thMaxMarks">100</span>)</th>
+              <th class="py-3 px-4 w-28 text-center">Percent (%)</th>
+              <th class="py-3 px-4 w-24 text-center">Grade</th>
+              <th class="py-3 px-4 w-24 text-center">Pos</th>
+              <th class="py-3 px-4 w-28 text-center">Status</th>
+              <th class="py-3 px-4 w-16 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="markbookBody" class="divide-y divide-slate-200 text-sm"></tbody>
+        </table>
+      </div>
+
+      <div id="emptyStateBox" class="hidden py-12 px-4 text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3">
+          <i class="fa-solid fa-clipboard-list"></i>
+        </div>
+        <h3 class="font-bold text-slate-800 text-base">Your Markbook is Empty</h3>
+        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Use the <strong>Smart Register Photo Scanner</strong> above to extract names from a register photo, or add students manually using Quick Entry.</p>
+      </div>
+
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onclick="loadSampleZimbabweClass()" class="text-xs font-semibold text-emeraldZim-700 hover:text-emeraldZim-900 underline underline-offset-2">
+          Load Sample Form 4A Class (8 Students)
+        </button>
+
+        <button type="button" onclick="handleExportPDF()" class="px-4 py-2.5 rounded-xl bg-emeraldZim-700 hover:bg-emeraldZim-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+          <i class="fa-solid fa-file-pdf text-goldZim-400"></i>
+          <span>Generate & Download Official PDF Mark Sheet</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. Developer Admin Dashboard (Unlocked with Richy@123) -->
+    <section id="devAdminSection" class="hidden bg-slate-900 text-white rounded-2xl shadow-lg border border-goldZim-500/40 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-goldZim-500/20 text-goldZim-400 flex items-center justify-center">
+            <i class="fa-solid fa-shield-halved"></i>
+          </span>
+          <div>
+            <h2 class="font-extrabold text-sm sm:text-base text-goldZim-400">Developer Code & Approval Dashboard</h2>
+            <p class="text-[11px] text-slate-400">Recipient: Richman Kundai Maposa (0787020183) • Generate 3-month ($2) backup codes</p>
+          </div>
+        </div>
+        <button type="button" onclick="lockDeveloperAdmin()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+          Lock Dashboard
+        </button>
+      </div>
+
+      <div class="p-5 space-y-6">
+        <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+            <i class="fa-solid fa-key mr-1 text-goldZim-400"></i> Issue 3-Month Backup Access Code to a Teacher
+          </h3>
+          <form onsubmit="handleAdminCreateCode(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="adminTeacherName" placeholder="Teacher Name (e.g. Mr. Choga)" class="rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-goldZim-400" />
+            <input type="text" id="adminTeacherPhone" placeholder="Teacher EcoCash / WhatsApp (077...)" class="rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-goldZim-400" />
+            <button type="submit" class="rounded-xl bg-goldZim-500 hover:bg-goldZim-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2 px-4 transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-plus-circle"></i>
+              <span>Generate 3-Month Code</span>
+            </button>
+          </form>
+
+          <div id="latestIssuedCodeBox" class="hidden rounded-xl bg-emeraldZim-950 border border-emerald-500/40 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs">
+              <span class="text-emerald-200">Issued Code:</span>
+              <strong id="latestIssuedCodeValue" class="font-mono text-sm text-goldZim-400 ml-1.5"></strong>
+              <span id="latestIssuedCodeMeta" class="text-emerald-300/80 ml-2"></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyLatestCode()" class="px-3 py-1 rounded-lg bg-emeraldZim-700 hover:bg-emeraldZim-600 text-white text-xs font-bold">
+                Copy Code
+              </button>
+              <a id="latestCodeWhatsAppLink" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-green-600 hover:bg-green-500 text-white text-xs font-bold inline-flex items-center gap-1">
+                <i class="fa-brands fa-whatsapp"></i> Send on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Issued Backup Codes</h3>
+          <div id="issuedCodesList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Auto-Unlock & Rejected Receipt Log</h3>
+          <div id="paymentSubmissionsList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pro Pass, Auto-Unlock & Developer Login Modal -->
+  <div id="proModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-gradient-to-r from-emeraldZim-950 via-emeraldZim-900 to-slate-900 p-6 text-white relative">
+        <button type="button" onclick="closeProModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-goldZim-500/20 border border-goldZim-400/40 text-goldZim-400 text-xs font-bold mb-2">
+          <i class="fa-solid fa-crown"></i> ZimMark Pro • $2 per 3 Months
+        </div>
+        <h3 id="proModalTitle" class="text-xl sm:text-2xl font-extrabold">Instant 3-Month Pass Auto-Unlock ($2)</h3>
+        <p id="proModalSubtitle" class="text-xs sm:text-sm text-emerald-100/80 mt-1">
+          Pay <strong>$2.00</strong> via EcoCash to <strong>Richman Kundai Maposa</strong> (<strong>0787020183</strong>) and paste your confirmation SMS within <strong>2 days</strong> to unlock automatically.
+        </p>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- 1. Instant 2-Day EcoCash Confirmation Auto-Unlock -->
+        <div class="rounded-2xl border-2 border-emeraldZim-600/40 p-4 bg-emeraldZim-50/40 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emeraldZim-950">1. Auto-Unlock With EcoCash Receipt (Max 2 Days Old)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emeraldZim-100 text-emeraldZim-900 font-mono text-xs font-extrabold">0787020183</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Send <strong>USD 2.00</strong> via EcoCash to <strong>Richman Kundai Maposa</strong> (<strong>0787020183</strong>) for <strong>3 months</strong> access, then paste your EcoCash confirmation message below. Receipts older than <strong>2 days</strong> are automatically refused.
+          </p>
+
+          <textarea id="proofTextInput" rows="3" placeholder="Paste EcoCash confirmation SMS (e.g. Transfer Confirmation: USD 2.00 sent to RICHMAN KUNDAI MAPOSA. Approval Code: PP...)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600"></textarea>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="handleAutoVerifyEcoCash()" class="px-4 py-2.5 rounded-xl bg-emeraldZim-700 hover:bg-emeraldZim-800 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Verify & Unlock 3-Month Pass</span>
+            </button>
+            <button type="button" onclick="openWhatsAppDM()" class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <i class="fa-brands fa-whatsapp"></i>
+              <span>DM Developer for Code</span>
+            </button>
+          </div>
+
+          <div id="proofStatusMsg" class="hidden text-xs font-semibold rounded-xl p-3 space-y-1"></div>
+        </div>
+
+        <!-- 2. Developer Backup Code Redemption -->
+        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/70 space-y-2.5">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            2. Have a Developer Backup Code? Redeem Here
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="redeemCodeInput" placeholder="Enter code (e.g. ZIM-3M-1234-5678)" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+            <button type="button" onclick="redeemTeacherCode()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-goldZim-400 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-unlock"></i>
+              <span>Redeem Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Developer Access (Password: Richy@123) -->
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+            Developer Access (Free Bypass & Backup Code Generator)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="password" id="devPasswordInput" placeholder="Enter developer password" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldZim-600" />
+            <button type="button" onclick="unlockDeveloperMode()" class="px-4 py-2 rounded-xl bg-goldZim-500 hover:bg-goldZim-400 text-slate-950 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-user-shield"></i>
+              <span>Enter Developer Dashboard</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-900 text-base">Clear Entire Register?</h4>
+          <p class="text-xs text-slate-500">This will remove all students and marks from this class.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Cancel</button>
+        <button type="button" onclick="executeClearAll()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script>
+    const CONFIG = {
+      STORAGE_KEY: 'zimmark_pro_state_v4',
+      USED_RECEIPTS_KEY: 'zimmark_used_receipts_v2',
+      FREE_STUDENT_LIMIT: 10,
+      RECIPIENT_NAME: 'Richman Kundai Maposa',
+      ECOCASH_NUMBER: '0787020183',
+      WHATSAPP_NUMBER: '263787020183',
+      PRICE_LABEL: '$2 per 3 months',
+      MAX_RECEIPT_AGE_DAYS: 2,
+      DURATION_DAYS: 90,
+      OCR_PROXY_URL: 'https://zimmark-ocr.richymaposa-e3a.workers.dev',
+      DEV_PASS_HASH: 'ba57a55f23850c574b686961e80b4d1157be67c3384a1f87cc632917b50064c2' // SHA-256 of Richy@123
+    };
+
+    const ZIMBABWE_DEMO_STUDENTS = [
+      { name: 'Tinotenda Moyo', mark: 84 },
+      { name: 'Rutendo Ndlovu', mark: 76 },
+      { name: 'Tapiwa Chirwa', mark: 63 },
+      { name: 'Chiedza Sibanda', mark: 91 },
+      { name: 'Kundai Mutasa', mark: 54 },
+      { name: 'Tatenda Ncube', mark: 42 },
+      { name: 'Nyasha Dube', mark: 68 },
+      { name: 'Farai Gumbo', mark: 49 }
+    ];
+
+    let appState = {
+      schoolName: 'Harare High School',
+      className: 'Form 4A',
+      subjectName: 'Mathematics (4004)',
+      termYear: 'Term 1 Exam',
+      maxMarks: 100,
+      gradingScale: 'olevel',
+      isPro: false,
+      isDeveloperUnlocked: false,
+      proExpiresAt: null,
+      activeCode: null,
+      paidRecipient: null,
+      demoScanMode: true,
+      sortMode: 'register',
+      students: [],
+      issuedCodes: [],
+      submissions: []
+    };
+
+    let uploadedImageBase64 = null;
+    let latestGeneratedCode = '';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStateFromStorage();
+      checkPassExpiration();
+      bindHeaderInputs();
+      syncUIWithState();
+      renderMarkbook();
+      renderAdminLists();
+    });
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+        if (raw) {
+          appState = { ...appState, ...JSON.parse(raw) };
+        } else {
+          appState.students = ZIMBABWE_DEMO_STUDENTS.slice(0, 6).map((s, idx) => ({
+            id: generateId() + idx,
+            name: s.name,
+            mark: s.mark
+          }));
+          saveStateToStorage();
+        }
+      } catch (err) {
+        console.error('Storage load error:', err);
+      }
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appState));
+        const indicator = document.getElementById('saveIndicator');
+        if (indicator) {
+          indicator.innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-400"></i> Saved just now';
+        }
+      } catch (err) {
+        console.error('Storage save error:', err);
+      }
+    }
+
+    function checkPassExpiration() {
+      if (appState.isDeveloperUnlocked) {
+        appState.isPro = true;
+        return;
+      }
+      if (appState.isPro && appState.proExpiresAt) {
+        if (Date.now() > new Date(appState.proExpiresAt).getTime()) {
+          appState.isPro = false;
+          appState.activeCode = null;
+          appState.paidRecipient = null;
+          saveStateToStorage();
+          showToast(`Your 3-month pass expired. Pay $2 to ${CONFIG.RECIPIENT_NAME} (${CONFIG.ECOCASH_NUMBER}).`, 'warning');
+        }
+      }
+    }
+
+    function generateId() {
+      return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 6);
+    }
+
+    function generateAccessCode() {
+      const part1 = Math.floor(1000 + Math.random() * 9000);
+      const part2 = Math.floor(1000 + Math.random() * 9000);
+      return `ZIM-3M-${part1}-${part2}`;
+    }
+
+    async function sha256Hex(text) {
+      const encoded = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function bindHeaderInputs() {
+      ['schoolName', 'className', 'subjectName', 'termYear'].forEach((field) => {
+        const el = document.getElementById(field);
+        el.value = appState[field] || '';
+        el.addEventListener('input', (e) => {
+          appState[field] = e.target.value;
+          saveStateToStorage();
+        });
+      });
+
+      const maxMarksEl = document.getElementById('maxMarks');
+      maxMarksEl.value = appState.maxMarks || 100;
+      maxMarksEl.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        appState.maxMarks = val > 0 ? val : 100;
+        document.getElementById('thMaxMarks').textContent = appState.maxMarks;
+        saveStateToStorage();
+        renderMarkbook();
+      });
+    }
+
+    function syncUIWithState() {
+      setGradingScale(appState.gradingScale, false);
+      updateProBadgeUI();
+      updateDemoToggleUI();
+      document.getElementById('thMaxMarks').textContent = appState.maxMarks;
+      document.getElementById('workerUrlDisplay').textContent = CONFIG.OCR_PROXY_URL;
+      const adminSection = document.getElementById('devAdminSection');
+      if (appState.isDeveloperUnlocked) {
+        adminSection.classList.remove('hidden');
+      } else {
+        adminSection.classList.add('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * 2-DAY AUTO-UNLOCK ECOCASH VERIFIER + DEVELOPER BACKUP CODES
+     *************************************************************************/
+    function parseEcoCashDate(rawText) {
+      // Matches approval code date YYMMDD like PP261214.1902.T5420346
+      const codeMatch = rawText.match(/\b[A-Z]{2}(\d{2})(\d{2})(\d{2})\./i);
+      if (codeMatch) {
+        const year = 2000 + parseInt(codeMatch[1], 10);
+        const month = parseInt(codeMatch[2], 10) - 1;
+        const day = parseInt(codeMatch[3], 10);
+        const dt = new Date(year, month, day);
+        if (!isNaN(dt.getTime())) return dt;
+      }
+
+      // Matches DD/MM/YYYY or DD-MM-YYYY
+      const dmy = rawText.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+      if (dmy) {
+        const dt = new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10));
+        if (!isNaN(dt.getTime())) return dt;
+      }
+
+      // Matches YYYY-MM-DD
+      const ymd = rawText.match(/\b(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
+      if (ymd) {
+        const dt = new Date(parseInt(ymd[1], 10), parseInt(ymd[2], 10) - 1, parseInt(ymd[3], 10));
+        if (!isNaN(dt.getTime())) return dt;
+      }
+
+      return null;
+    }
+
+    function verifyAndAutoUnlockEcoCash(messageText) {
+      const clean = (messageText || '').trim();
+      if (!clean) {
+        return { ok: false, reason: 'Paste your EcoCash confirmation message first.' };
+      }
+
+      // 1. Verify USD 2.00 / $2.00 / $2
+      const hasTwoDollars = /(?:USD|\$)\s*2(?:\.00)?\b/i.test(clean);
+      if (!hasTwoDollars) {
+        return { ok: false, reason: 'Receipt must show a USD 2.00 ($2) payment.' };
+      }
+
+      // 2. Check if explicitly "sent to <OTHER PERSON>"
+      const sentToMatch = clean.match(/\bsent\s+to\s+([A-Z0-9\s.'-]+?)(?:\.\s*(?:Approval|New balance|Transact|$))/i);
+      const hasRichmanName = /\brichman\s+(?:kundai\s+)?maposa\b/i.test(clean);
+      const hasNumber = /(?:0787020183|263787020183)/.test(clean.replace(/\s+/g, ''));
+
+      if (sentToMatch && !hasRichmanName && !hasNumber) {
+        return {
+          ok: false,
+          reason: `Transfer shows recipient "${sentToMatch[1].trim()}", not ${CONFIG.RECIPIENT_NAME}.`
+        };
+      }
+
+      if (!hasRichmanName && !hasNumber) {
+        return {
+          ok: false,
+          reason: `Receipt must show ${CONFIG.RECIPIENT_NAME} or EcoCash number ${CONFIG.ECOCASH_NUMBER}.`
+        };
+      }
+
+      // 3. Extract Approval Code
+      const approvalMatch = clean.match(/Approval Code:\s*([A-Z0-9.]+)/i);
+      if (!approvalMatch) {
+        return { ok: false, reason: 'No Approval Code found in the pasted message.' };
+      }
+      const approvalCode = approvalMatch[1].toUpperCase();
+
+      // 4. Reject already-used receipt codes
+      const usedReceipts = JSON.parse(localStorage.getItem(CONFIG.USED_RECEIPTS_KEY) || '[]');
+      if (usedReceipts.includes(approvalCode)) {
+        return { ok: false, reason: `Approval code ${approvalCode} has already been used.` };
+      }
+
+      // 5. Enforce 2-day window (any date older than 2 days is refused)
+      const txDate = parseEcoCashDate(clean);
+      if (!txDate) {
+        return { ok: false, reason: 'Could not read a valid transaction date from the receipt.' };
+      }
+
+      const now = new Date();
+      const diffDays = (now.getTime() - txDate.getTime()) / (1000 * 60 * 60 * 24);
+      if (diffDays < -1) {
+        return { ok: false, reason: 'Receipt date is in the future and has been refused.' };
+      }
+      if (diffDays > CONFIG.MAX_RECEIPT_AGE_DAYS) {
+        return {
+          ok: false,
+          reason: `Receipt is older than ${CONFIG.MAX_RECEIPT_AGE_DAYS} days and has been refused. DM ${CONFIG.RECIPIENT_NAME} (${CONFIG.ECOCASH_NUMBER}) for a code.`
+        };
+      }
+
+      // Mark receipt as used and unlock 90-day Pro access
+      usedReceipts.push(approvalCode);
+      localStorage.setItem(CONFIG.USED_RECEIPTS_KEY, JSON.stringify(usedReceipts));
+
+      const expiresAt = new Date(Date.now() + CONFIG.DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      appState.isPro = true;
+      appState.activeCode = approvalCode;
+      appState.paidRecipient = CONFIG.RECIPIENT_NAME;
+      appState.proExpiresAt = expiresAt;
+
+      appState.submissions.unshift({
+        id: generateId(),
+        payerName: 'Auto-Verified Teacher',
+        payerPhone: '—',
+        proofText: clean,
+        status: `Auto-Unlocked (${approvalCode})`,
+        issuedCode: approvalCode,
+        submittedAt: new Date().toLocaleString()
+      });
+
+      saveStateToStorage();
+      updateProBadgeUI();
+      updateStudentCountBadge();
+      renderAdminLists();
+
+      return { ok: true, approvalCode, expiresAt };
+    }
+
+    function handleAutoVerifyEcoCash() {
+      const inputEl = document.getElementById('proofTextInput');
+      const statusEl = document.getElementById('proofStatusMsg');
+      const result = verifyAndAutoUnlockEcoCash(inputEl.value);
+
+      statusEl.classList.remove('hidden');
+
+      if (!result.ok) {
+        appState.submissions.unshift({
+          id: generateId(),
+          payerName: 'Refused Receipt Attempt',
+          payerPhone: '—',
+          proofText: inputEl.value.trim() || '(empty)',
+          status: `Refused: ${result.reason}`,
+          issuedCode: null,
+          submittedAt: new Date().toLocaleString()
+        });
+        saveStateToStorage();
+        renderAdminLists();
+
+        statusEl.className = 'text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-1';
+        statusEl.innerHTML = `
+          <p><i class="fa-solid fa-circle-xmark mr-1"></i> ${escapeHtml(result.reason)}</p>
+          <p class="font-normal text-rose-700">If you have any issue, DM <strong>${escapeHtml(CONFIG.RECIPIENT_NAME)}</strong> on <strong>${CONFIG.ECOCASH_NUMBER}</strong> (WhatsApp) to get a code generated.</p>
+        `;
+        showToast(result.reason, 'error');
+        return;
+      }
+
+      statusEl.className = 'text-xs font-semibold text-emeraldZim-900 bg-emeraldZim-100 border border-emerald-300 rounded-xl p-3 space-y-1';
+      statusEl.innerHTML = `
+        <p><i class="fa-solid fa-circle-check text-emeraldZim-700 mr-1"></i> Paid to <strong>${escapeHtml(CONFIG.RECIPIENT_NAME)}</strong> (${CONFIG.ECOCASH_NUMBER}) — 3-Month Pass Unlocked!</p>
+        <p class="font-normal">Approval Code: <span class="font-mono font-bold">${escapeHtml(result.approvalCode)}</span> • Valid until ${new Date(result.expiresAt).toLocaleDateString()}.</p>
+      `;
+      inputEl.value = '';
+      showToast(`Paid to ${CONFIG.RECIPIENT_NAME}! 3-month pass active.`, 'success');
+    }
+
+    function openWhatsAppDM() {
+      const proof = document.getElementById('proofTextInput').value.trim();
+      const text = encodeURIComponent(
+        `Hello ${CONFIG.RECIPIENT_NAME}, I need help unlocking ZimMark Pro ($2 / 3 months via EcoCash ${CONFIG.ECOCASH_NUMBER}).${proof ? `\nReceipt: ${proof}` : ''}`
+      );
+      window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${text}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function issueTeacherCode(teacherName = 'Teacher', teacherPhone = '') {
+      const code = generateAccessCode();
+      const createdAt = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + CONFIG.DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+      const record = {
+        id: generateId(),
+        code,
+        teacherName: teacherName.trim() || 'Teacher',
+        teacherPhone: teacherPhone.trim() || '—',
+        plan: CONFIG.PRICE_LABEL,
+        recipient: CONFIG.RECIPIENT_NAME,
+        createdAt,
+        expiresAt,
+        revoked: false
+      };
+
+      appState.issuedCodes.unshift(record);
+      saveStateToStorage();
+      renderAdminLists();
+
+      latestGeneratedCode = code;
+      const box = document.getElementById('latestIssuedCodeBox');
+      box.classList.remove('hidden');
+      document.getElementById('latestIssuedCodeValue').textContent = code;
+      document.getElementById('latestIssuedCodeMeta').textContent = `for ${record.teacherName} (90 days)`;
+
+      const msg = encodeURIComponent(
+        `Hello ${record.teacherName}, your ZimMark Pro 3-Month Pass ($2 to ${CONFIG.RECIPIENT_NAME}) is ready! Code: ${code}`
+      );
+      document.getElementById('latestCodeWhatsAppLink').href = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${msg}`;
+
+      showToast(`Generated 3-month code ${code} for ${record.teacherName}.`, 'success');
+      return code;
+    }
+
+    function handleAdminCreateCode(e) {
+      e.preventDefault();
+      const nameEl = document.getElementById('adminTeacherName');
+      const phoneEl = document.getElementById('adminTeacherPhone');
+      issueTeacherCode(nameEl.value, phoneEl.value);
+      nameEl.value = '';
+      phoneEl.value = '';
+    }
+
+    function copyLatestCode() {
+      if (!latestGeneratedCode) return;
+      navigator.clipboard?.writeText(latestGeneratedCode).catch(() => {});
+      showToast(`Copied code ${latestGeneratedCode}`, 'info');
+    }
+
+    function toggleRevokeCode(codeId) {
+      const rec = appState.issuedCodes.find((c) => c.id === codeId);
+      if (!rec) return;
+      rec.revoked = !rec.revoked;
+      if (rec.revoked && appState.activeCode === rec.code && !appState.isDeveloperUnlocked) {
+        appState.isPro = false;
+        appState.activeCode = null;
+        appState.paidRecipient = null;
+      }
+      saveStateToStorage();
+      renderAdminLists();
+      updateProBadgeUI();
+      updateStudentCountBadge();
+      showToast(rec.revoked ? `Revoked code ${rec.code}` : `Re-activated code ${rec.code}`, 'info');
+    }
+
+    function redeemTeacherCode() {
+      const rawCode = document.getElementById('redeemCodeInput').value.trim().toUpperCase();
+      if (!rawCode) {
+        showToast('Please enter a backup code first.', 'warning');
+        return;
+      }
+
+      const found = appState.issuedCodes.find(
+        (c) => c.code.toUpperCase() === rawCode && !c.revoked && Date.now() < new Date(c.expiresAt).getTime()
+      );
+
+      if (!found) {
+        showToast(`Invalid or expired code. DM ${CONFIG.RECIPIENT_NAME} (${CONFIG.ECOCASH_NUMBER}).`, 'error');
+        return;
+      }
+
+      appState.isPro = true;
+      appState.activeCode = found.code;
+      appState.paidRecipient = CONFIG.RECIPIENT_NAME;
+      appState.proExpiresAt = found.expiresAt;
+      saveStateToStorage();
+      updateProBadgeUI();
+      updateStudentCountBadge();
+      closeProModal();
+      showToast(`Paid to ${CONFIG.RECIPIENT_NAME}! 3-Month Pass unlocked for ${found.teacherName}.`, 'success');
+    }
+
+    async function unlockDeveloperMode() {
+      const input = document.getElementById('devPasswordInput');
+      const enteredHash = await sha256Hex(input.value);
+
+      if (enteredHash !== CONFIG.DEV_PASS_HASH) {
+        showToast('Invalid developer password.', 'error');
+        return;
+      }
+
+      appState.isDeveloperUnlocked = true;
+      appState.isPro = true;
+      appState.paidRecipient = CONFIG.RECIPIENT_NAME;
+      input.value = '';
+      saveStateToStorage();
+      syncUIWithState();
+      updateStudentCountBadge();
+      renderAdminLists();
+      closeProModal();
+      showToast(`Developer mode unlocked (${CONFIG.RECIPIENT_NAME}).`, 'success');
+    }
+
+    function lockDeveloperAdmin() {
+      appState.isDeveloperUnlocked = false;
+      if (!appState.activeCode) {
+        appState.isPro = false;
+        appState.paidRecipient = null;
+      }
+      saveStateToStorage();
+      syncUIWithState();
+      updateStudentCountBadge();
+      showToast('Developer dashboard locked.', 'info');
+    }
+
+    function renderAdminLists() {
+      const codesContainer = document.getElementById('issuedCodesList');
+      const subsContainer = document.getElementById('paymentSubmissionsList');
+
+      if (!appState.issuedCodes.length) {
+        codesContainer.innerHTML = `<p class="text-slate-400 italic">No backup teacher codes issued yet.</p>`;
+      } else {
+        codesContainer.innerHTML = appState.issuedCodes.map((rec) => {
+          const statusLabel = rec.revoked
+            ? `<span class="px-2 py-0.5 rounded bg-rose-900 text-rose-200 font-bold">Revoked</span>`
+            : `<span class="px-2 py-0.5 rounded bg-emerald-900 text-emerald-200 font-bold">Active (3 Mos)</span>`;
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-3.5 py-2.5 rounded-xl border border-slate-700">
+              <div>
+                <span class="font-mono font-extrabold text-goldZim-400">${escapeHtml(rec.code)}</span>
+                <span class="text-slate-200 ml-2 font-semibold">${escapeHtml(rec.teacherName)}</span>
+                <span class="text-slate-400 ml-1">(${escapeHtml(rec.teacherPhone)})</span>
+                <span class="ml-2">${statusLabel}</span>
+              </div>
+              <button type="button" onclick="toggleRevokeCode('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">
+                ${rec.revoked ? 'Restore' : 'Revoke'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (!appState.submissions.length) {
+        subsContainer.innerHTML = `<p class="text-slate-400 italic">No receipt verification attempts logged yet.</p>`;
+      } else {
+        subsContainer.innerHTML = appState.submissions.map((sub) => {
+          const isOk = !sub.status.startsWith('Refused');
+          const badge = isOk
+            ? `<span class="px-2 py-0.5 rounded bg-emerald-900 text-emerald-200 font-bold">${escapeHtml(sub.status)}</span>`
+            : `<span class="px-2 py-0.5 rounded bg-rose-900 text-rose-200 font-bold">${escapeHtml(sub.status)}</span>`;
+
+          return `
+            <div class="bg-slate-800 px-3.5 py-2.5 rounded-xl border border-slate-700 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>${badge}</span>
+                <span class="text-slate-400 text-[11px]">${escapeHtml(sub.submittedAt)}</span>
+              </div>
+              <p class="text-slate-300 font-mono text-[11px] break-all">${escapeHtml(sub.proofText)}</p>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /*************************************************************************
+     * ZIMSEC GRADING, COMPUTED METRICS & TABLE RENDERING
+     *************************************************************************/
+    function setGradingScale(scale, shouldSave = true) {
+      appState.gradingScale = scale;
+      document.querySelectorAll('.scale-btn').forEach((btn) => {
+        btn.className = 'scale-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      });
+      const activeBtn = document.getElementById(`scale-${scale}`);
+      if (activeBtn) activeBtn.className = 'scale-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-emeraldZim-600 text-white shadow-sm';
+
+      const legendEl = document.getElementById('gradingScaleLegend');
+      if (scale === 'olevel') {
+        legendEl.innerHTML = `<span class="font-bold text-slate-700"><i class="fa-solid fa-award text-emeraldZim-700 mr-1"></i>ZIMSEC O-Level:</span><span><strong>A:</strong> 75–100%</span><span><strong>B:</strong> 65–74%</span><span><strong>C:</strong> 50–64%</span><span><strong>D:</strong> 40–49%</span><span><strong>E:</strong> 30–39%</span><span><strong>U:</strong> 0–29%</span>`;
+      } else if (scale === 'alevel') {
+        legendEl.innerHTML = `<span class="font-bold text-slate-700"><i class="fa-solid fa-award text-emeraldZim-700 mr-1"></i>ZIMSEC A-Level:</span><span><strong>A:</strong> 80–100%</span><span><strong>B:</strong> 70–79%</span><span><strong>C:</strong> 60–69%</span><span><strong>D:</strong> 50–59%</span><span><strong>E:</strong> 40–49%</span><span><strong>O/F:</strong> &lt;40%</span>`;
+      } else {
+        legendEl.innerHTML = `<span class="font-bold text-slate-700"><i class="fa-solid fa-award text-emeraldZim-700 mr-1"></i>ZIMSEC Primary (Grade 7):</span><span><strong>Unit 1:</strong> 85–100%</span><span><strong>Unit 2:</strong> 75–84%</span><span><strong>Unit 3:</strong> 65–74%</span><span><strong>Unit 4–5:</strong> 50–64%</span><span><strong>Unit 6–9:</strong> &lt;50%</span>`;
+      }
+
+      if (shouldSave) {
+        saveStateToStorage();
+        renderMarkbook();
+      }
+    }
+
+    function calculateGrade(percentage) {
+      if (percentage === null || isNaN(percentage)) return { grade: '—', passed: null, badgeClass: 'bg-slate-100 text-slate-500' };
+      const scale = appState.gradingScale;
+
+      if (scale === 'olevel') {
+        if (percentage >= 75) return { grade: 'A', passed: true, badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300' };
+        if (percentage >= 65) return { grade: 'B', passed: true, badgeClass: 'bg-teal-100 text-teal-800 border border-teal-300' };
+        if (percentage >= 50) return { grade: 'C', passed: true, badgeClass: 'bg-sky-100 text-sky-800 border border-sky-300' };
+        if (percentage >= 40) return { grade: 'D', passed: false, badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300' };
+        if (percentage >= 30) return { grade: 'E', passed: false, badgeClass: 'bg-orange-100 text-orange-800 border border-orange-300' };
+        return { grade: 'U', passed: false, badgeClass: 'bg-rose-100 text-rose-800 border border-rose-300' };
+      }
+
+      if (scale === 'alevel') {
+        if (percentage >= 80) return { grade: 'A', passed: true, badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300' };
+        if (percentage >= 70) return { grade: 'B', passed: true, badgeClass: 'bg-teal-100 text-teal-800 border border-teal-300' };
+        if (percentage >= 60) return { grade: 'C', passed: true, badgeClass: 'bg-sky-100 text-sky-800 border border-sky-300' };
+        if (percentage >= 50) return { grade: 'D', passed: true, badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-300' };
+        if (percentage >= 40) return { grade: 'E', passed: true, badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300' };
+        if (percentage >= 30) return { grade: 'O', passed: false, badgeClass: 'bg-orange-100 text-orange-800 border border-orange-300' };
+        return { grade: 'F', passed: false, badgeClass: 'bg-rose-100 text-rose-800 border border-rose-300' };
+      }
+
+      if (percentage >= 85) return { grade: '1', passed: true, badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300' };
+      if (percentage >= 75) return { grade: '2', passed: true, badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300' };
+      if (percentage >= 65) return { grade: '3', passed: true, badgeClass: 'bg-teal-100 text-teal-800 border border-teal-300' };
+      if (percentage >= 55) return { grade: '4', passed: true, badgeClass: 'bg-sky-100 text-sky-800 border border-sky-300' };
+      if (percentage >= 50) return { grade: '5', passed: true, badgeClass: 'bg-sky-100 text-sky-800 border border-sky-300' };
+      if (percentage >= 40) return { grade: '6', passed: false, badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300' };
+      if (percentage >= 30) return { grade: '7', passed: false, badgeClass: 'bg-orange-100 text-orange-800 border border-orange-300' };
+      if (percentage >= 20) return { grade: '8', passed: false, badgeClass: 'bg-rose-100 text-rose-800 border border-rose-300' };
+      return { grade: '9', passed: false, badgeClass: 'bg-rose-100 text-rose-800 border border-rose-300' };
+    }
+
+    function formatOrdinal(n) {
+      if (!n) return '—';
+      const s = ['th', 'st', 'nd', 'rd'];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    function getComputedStudents() {
+      const max = appState.maxMarks > 0 ? appState.maxMarks : 100;
+      const enriched = appState.students.map((stu, originalIndex) => {
+        const hasMark = stu.mark !== '' && stu.mark !== null && !isNaN(parseFloat(stu.mark));
+        const numericMark = hasMark ? parseFloat(stu.mark) : null;
+        const pct = hasMark ? Math.round((numericMark / max) * 1000) / 10 : null;
+        const gradeInfo = calculateGrade(pct);
+        return { ...stu, originalIndex, numericMark, percentage: pct, grade: gradeInfo.grade, passed: gradeInfo.passed, badgeClass: gradeInfo.badgeClass, rank: null };
+      });
+
+      const scored = enriched.filter((s) => s.numericMark !== null).sort((a, b) => b.numericMark - a.numericMark);
+      scored.forEach((stu, idx) => {
+        stu.rank = idx > 0 && stu.numericMark === scored[idx - 1].numericMark ? scored[idx - 1].rank : idx + 1;
+      });
+      const rankMap = new Map(scored.map((s) => [s.id, s.rank]));
+      enriched.forEach((s) => { s.rank = rankMap.get(s.id) || null; });
+      return enriched;
+    }
+
+    function renderMarkbook() {
+      const computed = getComputedStudents();
+      const searchQuery = (document.getElementById('searchStudentInput').value || '').toLowerCase().trim();
+      let displayList = [...computed];
+
+      if (appState.sortMode === 'rank') {
+        displayList.sort((a, b) => {
+          if (a.rank === null && b.rank === null) return a.originalIndex - b.originalIndex;
+          if (a.rank === null) return 1;
+          if (b.rank === null) return -1;
+          return a.rank - b.rank;
+        });
+      }
+      if (searchQuery) {
+        displayList = displayList.filter((s) => s.name.toLowerCase().includes(searchQuery));
+      }
+
+      const tbody = document.getElementById('markbookBody');
+      const emptyBox = document.getElementById('emptyStateBox');
+
+      if (displayList.length === 0) {
+        tbody.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+      } else {
+        emptyBox.classList.add('hidden');
+        tbody.innerHTML = displayList.map((stu, idx) => {
+          const pctText = stu.percentage !== null ? `${stu.percentage.toFixed(1)}%` : '—';
+          const statusHtml = stu.passed === null
+            ? `<span class="text-xs font-medium text-slate-400">Pending</span>`
+            : stu.passed
+              ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check text-[10px]"></i> Pass</span>`
+              : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"><i class="fa-solid fa-xmark text-[10px]"></i> Fail</span>`;
+
+          const rankBadge = stu.rank === 1
+            ? `<span class="inline-flex items-center gap-1 font-extrabold text-amber-600"><i class="fa-solid fa-trophy text-xs"></i> 1st</span>`
+            : `<span class="font-bold text-slate-700">${formatOrdinal(stu.rank)}</span>`;
+
+          return `
+            <tr class="hover:bg-emeraldZim-50/30 transition">
+              <td class="py-2.5 px-4 text-center text-xs font-bold text-slate-400">${idx + 1}</td>
+              <td class="py-2.5 px-4">
+                <input type="text" value="${escapeHtml(stu.name)}" onchange="updateStudentField('${stu.id}', 'name', this.value)" class="w-full bg-transparent hover:bg-white focus:bg-white rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 border border-transparent focus:border-emeraldZim-600 focus:outline-none" />
+              </td>
+              <td class="py-2.5 px-4 text-center">
+                <input type="number" step="0.5" min="0" max="${appState.maxMarks}" value="${stu.mark !== '' && stu.mark !== null ? stu.mark : ''}" oninput="updateStudentField('${stu.id}', 'mark', this.value)" placeholder="—" class="w-24 text-center rounded-xl border border-slate-300 focus:border-emeraldZim-600 py-1.5 px-2 font-extrabold text-slate-900 bg-white focus:outline-none" />
+              </td>
+              <td class="py-2.5 px-4 text-center font-extrabold ${stu.percentage !== null && stu.percentage >= 50 ? 'text-emeraldZim-800' : stu.percentage !== null ? 'text-rose-600' : 'text-slate-400'}">${pctText}</td>
+              <td class="py-2.5 px-4 text-center"><span class="inline-block min-w-[34px] px-2 py-0.5 rounded-lg text-xs font-extrabold ${stu.badgeClass}">${stu.grade}</span></td>
+              <td class="py-2.5 px-4 text-center text-xs">${rankBadge}</td>
+              <td class="py-2.5 px-4 text-center">${statusHtml}</td>
+              <td class="py-2.5 px-4 text-center">
+                <button type="button" onclick="deleteStudent('${stu.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      updateAnalyticsKPIs(computed);
+      updateStudentCountBadge();
+    }
+
+    function updateAnalyticsKPIs(computed) {
+      const scored = computed.filter((s) => s.percentage !== null);
+      const totalStudents = computed.length;
+      if (!scored.length) {
+        document.getElementById('statAverage').textContent = '0.0%';
+        document.getElementById('statAverageGrade').textContent = 'Grade: —';
+        document.getElementById('statPassRate').textContent = '0%';
+        document.getElementById('statPassCount').textContent = `0 of ${totalStudents} Passed`;
+        document.getElementById('statHighest').textContent = '—';
+        document.getElementById('statHighestStudent').textContent = 'No marks yet';
+        document.getElementById('statLowest').textContent = '—';
+        document.getElementById('statLowestStudent').textContent = 'No marks yet';
+        return;
+      }
+
+      const avgPct = scored.reduce((acc, s) => acc + s.percentage, 0) / scored.length;
+      const passedStudents = scored.filter((s) => s.passed);
+      const sorted = [...scored].sort((a, b) => b.percentage - a.percentage);
+
+      document.getElementById('statAverage').textContent = `${avgPct.toFixed(1)}%`;
+      document.getElementById('statAverageGrade').textContent = `Mean Grade: ${calculateGrade(avgPct).grade}`;
+      document.getElementById('statPassRate').textContent = `${Math.round((passedStudents.length / scored.length) * 100)}%`;
+      document.getElementById('statPassCount').textContent = `${passedStudents.length} of ${scored.length} Passed`;
+      document.getElementById('statHighest').textContent = `${sorted[0].percentage.toFixed(1)}%`;
+      document.getElementById('statHighestStudent').textContent = `${sorted[0].name} (${sorted[0].numericMark}/${appState.maxMarks})`;
+      document.getElementById('statLowest').textContent = `${sorted[sorted.length - 1].percentage.toFixed(1)}%`;
+      document.getElementById('statLowestStudent').textContent = `${sorted[sorted.length - 1].name} (${sorted[sorted.length - 1].numericMark}/${appState.maxMarks})`;
+    }
+
+    function updateStudentCountBadge() {
+      const badge = document.getElementById('studentCountBadge');
+      const count = appState.students.length;
+      if (appState.isPro) {
+        const label = appState.isDeveloperUnlocked
+          ? `Dev Free Access (${CONFIG.RECIPIENT_NAME})`
+          : `3-Mo Pro • Paid to ${CONFIG.RECIPIENT_NAME}`;
+        badge.textContent = `${count} Students (${label})`;
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-goldZim-500/20 text-amber-900 border border-goldZim-400';
+      } else {
+        badge.textContent = `${count} / ${CONFIG.FREE_STUDENT_LIMIT} Free Limit`;
+        badge.className = count >= CONFIG.FREE_STUDENT_LIMIT
+          ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300'
+          : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emeraldZim-100 text-emeraldZim-800';
+      }
+    }
+
+    function canAddMoreStudents(additionalCount = 1) {
+      if (appState.isPro) return true;
+      if (appState.students.length + additionalCount > CONFIG.FREE_STUDENT_LIMIT) {
+        openProModal('limit');
+        return false;
+      }
+      return true;
+    }
+
+    function handleQuickAddSubmit(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('quickNameInput');
+      const markInput = document.getElementById('quickMarkInput');
+      const name = nameInput.value.trim();
+      const mark = markInput.value.trim();
+      if (!name) return showToast('Please enter a student name.', 'warning');
+      if (!canAddMoreStudents(1)) return;
+
+      appState.students.push({ id: generateId(), name, mark: mark !== '' ? parseFloat(mark) : '' });
+      nameInput.value = '';
+      markInput.value = '';
+      saveStateToStorage();
+      renderMarkbook();
+    }
+
+    function addStudentRow() {
+      if (!canAddMoreStudents(1)) return;
+      appState.students.push({ id: generateId(), name: `Student ${appState.students.length + 1}`, mark: '' });
+      saveStateToStorage();
+      renderMarkbook();
+    }
+
+    function updateStudentField(id, field, value) {
+      const target = appState.students.find((s) => s.id === id);
+      if (!target) return;
+      if (field === 'mark') {
+        target.mark = value === '' ? '' : (isNaN(parseFloat(value)) ? '' : parseFloat(value));
+      } else {
+        target[field] = value;
+      }
+      saveStateToStorage();
+      renderMarkbook();
+    }
+
+    function deleteStudent(id) {
+      appState.students = appState.students.filter((s) => s.id !== id);
+      saveStateToStorage();
+      renderMarkbook();
+    }
+
+    function toggleSortOrder() {
+      appState.sortMode = appState.sortMode === 'register' ? 'rank' : 'register';
+      document.getElementById('sortBtnLabel').textContent = appState.sortMode === 'rank' ? 'Order: Top Rank' : 'Order: Register';
+      saveStateToStorage();
+      renderMarkbook();
+    }
+
+    function confirmClearAll() {
+      if (!appState.students.length) return;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeClearAll() {
+      appState.students = [];
+      saveStateToStorage();
+      renderMarkbook();
+      closeConfirmModal();
+    }
+
+    function loadSampleZimbabweClass() {
+      const limit = appState.isPro ? ZIMBABWE_DEMO_STUDENTS.length : Math.min(ZIMBABWE_DEMO_STUDENTS.length, CONFIG.FREE_STUDENT_LIMIT);
+      appState.students = ZIMBABWE_DEMO_STUDENTS.slice(0, limit).map((s, i) => ({ id: generateId() + i, name: s.name, mark: s.mark }));
+      saveStateToStorage();
+      renderMarkbook();
+    }
+
+    /*************************************************************************
+     * OCR SCANNER & MODAL HELPERS
+     *************************************************************************/
+    function toggleDemoMode() {
+      appState.demoScanMode = !appState.demoScanMode;
+      saveStateToStorage();
+      updateDemoToggleUI();
+    }
+
+    function updateDemoToggleUI() {
+      const btn = document.getElementById('demoModeToggle');
+      const knob = document.getElementById('demoModeKnob');
+      const demoBanner = document.getElementById('demoModeBanner');
+      const liveBanner = document.getElementById('liveWorkerBanner');
+
+      if (appState.demoScanMode) {
+        btn.className = 'relative inline-flex h-6 w-11 items-center rounded-full bg-goldZim-500 transition-colors';
+        knob.className = 'inline-block h-4 w-4 transform rounded-full bg-slate-950 transition translate-x-6';
+        demoBanner.classList.remove('hidden');
+        liveBanner.classList.add('hidden');
+      } else {
+        btn.className = 'relative inline-flex h-6 w-11 items-center rounded-full bg-slate-600 transition-colors';
+        knob.className = 'inline-block h-4 w-4 transform rounded-full bg-slate-950 transition translate-x-1';
+        demoBanner.classList.add('hidden');
+        liveBanner.classList.remove('hidden');
+      }
+    }
+
+    function handleRegisterFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedImageBase64 = e.target.result;
+        document.getElementById('registerPreviewImg').src = uploadedImageBase64;
+        document.getElementById('selectedFileName').textContent = file.name;
+        document.getElementById('uploadPromptState').classList.add('hidden');
+        document.getElementById('imagePreviewContainer').classList.remove('hidden');
+        document.getElementById('clearPhotoBtn').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearRegisterPreview() {
+      uploadedImageBase64 = null;
+      document.getElementById('registerFileInput').value = '';
+      document.getElementById('uploadPromptState').classList.remove('hidden');
+      document.getElementById('imagePreviewContainer').classList.add('hidden');
+      document.getElementById('clearPhotoBtn').classList.add('hidden');
+    }
+
+    async function runRegisterScan() {
+      const scanBtn = document.getElementById('scanRegisterBtn');
+      const originalHtml = scanBtn.innerHTML;
+
+      if (appState.demoScanMode) {
+        scanBtn.disabled = true;
+        scanBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Scanning Demo Register...</span>`;
+        await new Promise((r) => setTimeout(r, 900));
+        const list = ZIMBABWE_DEMO_STUDENTS.slice(0, appState.isPro ? ZIMBABWE_DEMO_STUDENTS.length : CONFIG.FREE_STUDENT_LIMIT);
+        appState.students = list.map((s, i) => ({
+          id: generateId() + i,
+          name: s.name,
+          mark: Math.min(appState.maxMarks, Math.round((s.mark / 100) * appState.maxMarks))
+        }));
+        saveStateToStorage();
+        renderMarkbook();
+        scanBtn.disabled = false;
+        scanBtn.innerHTML = originalHtml;
+        showToast(`Loaded ${appState.students.length} students.`, 'success');
+        return;
+      }
+
+      if (!uploadedImageBase64) {
+        showToast('Please upload or take a photo of the register first.', 'warning');
+        return;
+      }
+
+      scanBtn.disabled = true;
+      scanBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Scanning via Worker...</span>`;
+      try {
+        const res = await fetch(CONFIG.OCR_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: uploadedImageBase64 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Worker error (${res.status})`);
+        if (!Array.isArray(data.students) || !data.students.length) {
+          throw new Error('No student names found in photo.');
+        }
+        const maxAllowed = appState.isPro ? data.students.length : CONFIG.FREE_STUDENT_LIMIT;
+        appState.students = data.students.slice(0, maxAllowed).map((item, i) => ({
+          id: generateId() + i,
+          name: String(item.name || `Student ${i + 1}`).trim(),
+          mark: item.mark !== null && item.mark !== undefined && !isNaN(parseFloat(item.mark)) ? parseFloat(item.mark) : ''
+        }));
+        saveStateToStorage();
+        renderMarkbook();
+        showToast(`Extracted ${appState.students.length} students!`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Scan failed.', 'error');
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.innerHTML = originalHtml;
+      }
+    }
+
+    function openProModal(reason = 'upgrade') {
+      const titleEl = document.getElementById('proModalTitle');
+      if (reason === 'limit') titleEl.textContent = 'Free Limit Reached (10 Students) — $2 / 3 Months';
+      else if (reason === 'pdf') titleEl.textContent = 'Official PDF Export Requires 3-Month Pass ($2)';
+      else titleEl.textContent = 'Instant 3-Month Pass Auto-Unlock ($2)';
+
+      const modal = document.getElementById('proModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProModal() {
+      const modal = document.getElementById('proModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateProBadgeUI() {
+      const badge = document.getElementById('planBadge');
+      const upgradeBtn = document.getElementById('upgradeHeaderBtn');
+      if (appState.isDeveloperUnlocked) {
+        badge.textContent = 'DEV FREE ACCESS';
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-goldZim-500 text-slate-950';
+        upgradeBtn.innerHTML = `<i class="fa-solid fa-user-shield"></i><span>Dev Active</span>`;
+      } else if (appState.isPro) {
+        badge.textContent = `PAID: ${CONFIG.RECIPIENT_NAME.toUpperCase()}`;
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-goldZim-500 text-slate-950';
+        upgradeBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>3-Mo Pro Active</span>`;
+      } else {
+        badge.textContent = 'Free Plan';
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        upgradeBtn.innerHTML = `<i class="fa-solid fa-crown"></i><span>$2 / 3 Mos Pro</span>`;
+      }
+    }
+
+    function handleExportPDF() {
+      if (!appState.isPro) {
+        openProModal('pdf');
+        return;
+      }
+      if (!appState.students.length) {
+        showToast('Add at least one student before exporting PDF.', 'warning');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const computed = getComputedStudents();
+      const scored = computed.filter((s) => s.percentage !== null);
+      const avgPct = scored.length ? (scored.reduce((a, b) => a + b.percentage, 0) / scored.length).toFixed(1) + '%' : 'N/A';
+
+      doc.setFillColor(6, 78, 59);
+      doc.rect(0, 0, 210, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(15);
+      doc.text((appState.schoolName || 'ZIMBABWE SCHOOL').toUpperCase(), 14, 14);
+      doc.setFontSize(9);
+      doc.setTextColor(251, 191, 36);
+      doc.text(`${appState.className || ''} • ${appState.subjectName || ''} • Max: ${appState.maxMarks} • Avg: ${avgPct}`, 14, 23);
+
+      doc.autoTable({
+        startY: 36,
+        head: [['#', 'Student Name', 'Score', 'Percent', 'Grade', 'Pos']],
+        body: computed.map((s, i) => [
+          i + 1,
+          s.name,
+          s.numericMark !== null ? `${s.numericMark}/${appState.maxMarks}` : '—',
+          s.percentage !== null ? `${s.percentage.toFixed(1)}%` : '—',
+          s.grade,
+          formatOrdinal(s.rank)
+        ])
+      });
+
+      doc.save(`ZimMark_${(appState.className || 'Class').replace(/[^a-z0-9]/gi, '_')}.pdf`);
+      showToast('PDF mark sheet downloaded!', 'success');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emeraldZim-900 text-white border-emerald-500',
+        warning: 'bg-amber-900 text-amber-50 border-amber-400',
+        error: 'bg-rose-900 text-white border-rose-500',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
